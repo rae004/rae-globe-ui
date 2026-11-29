@@ -26,6 +26,7 @@ dev = [
     "globe-ui",
     "pytest>=9.2",
     "ruff>=0.17.6",
+    "pytest-cov>=7.1.0",
 ]
 
 [tool.ruff]
@@ -39,3 +40,13 @@ select = ["E", "F", "W", "I", "UP", "B", "SIM", "C4", "RUF"]
 [tool.pytest.ini_options]
 testpaths = ["db/tests", "api/tests", "ui/tests"]
 addopts = "-ra --import-mode=importlib"
+
+# Used by `uv run pytest --cov`. Sources are given as paths, not package names,
+# so the Streamlit script (run by path in the UI tests) is counted too.
+[tool.coverage.run]
+source = ["db/src", "api/src", "ui/src"]
+branch = true
+
+[tool.coverage.report]
+show_missing = true
+skip_covered = true

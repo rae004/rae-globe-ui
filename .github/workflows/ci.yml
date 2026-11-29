@@ -42,6 +42,9 @@ jobs:
   test:
     name: test
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write # lets the Codecov upload authenticate without a stored secret
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -56,4 +59,14 @@ jobs:
         run: uv sync --locked
 
       - name: Pytest
-        run: uv run pytest
+        run: uv run pytest --cov --cov-report=xml --cov-report=term
+
+      # Reporting only: a failed upload (for example on a Dependabot PR, which
+      # cannot get an identity token) does not fail the required `test` check.
+      - name: Upload coverage to Codecov
+        uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7.1.1
+        with:
+          use_oidc: true
+          files: coverage.xml
+          disable_search: true
+          fail_ci_if_error: false
