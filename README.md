@@ -52,6 +52,18 @@ ascent and the orbit on the globe; drag to rotate, scroll to zoom. The app
 opens on the next launch whose orbit can be drawn. Below the globe are the
 assumed orbit's figures, the TLE and the trajectory as a table.
 
+The globe is a 3D scene, so the ascent climbs off the surface and the orbit
+sits above it at its altitude. Heights are true to scale by default: a 500 km
+orbit is about 8% of the Earth's radius above the surface, and a
+geostationary transfer orbit dwarfs the globe. The "Altitude exaggeration"
+slider multiplies the drawn height (not the reported figures) to make low
+orbits easier to see. A faint line on the surface shows the ground track
+under the path. The path is drawn relative to the rotating Earth, which is
+why high orbits trace loops rather than a single ellipse.
+
+Coastlines are Natural Earth 1:110m (public domain), stored unchanged in
+`ui/src/globe_ui/data/`.
+
 The UI reads everything from the API at `API_BASE_URL` (see `.env.example`)
 and never touches the database. It follows the browser's light or dark theme.
 

@@ -68,6 +68,15 @@ def main() -> None:
             label_visibility="collapsed",
         )
         orbits = st.slider("Orbits to draw", min_value=1, max_value=10, value=3)
+        exaggeration = st.slider(
+            "Altitude exaggeration",
+            min_value=1,
+            max_value=10,
+            value=1,
+            format="%dx",
+            help="Multiplies how high the ascent and orbit are drawn above the globe. "
+            "1x is true scale.",
+        )
         st.caption(
             "Launch data: Launch Library 2. Orbits are typical values for each "
             "orbit type, not the mission's actual orbit."
@@ -98,12 +107,19 @@ def main() -> None:
         tiles[4].metric("Launch heading", f"{orbit['azimuth_deg']:.0f}°")
 
     st.plotly_chart(
-        globe_figure(launches, launch, trajectory, page_theme()),
+        globe_figure(launches, launch, trajectory, page_theme(), exaggeration),
         width="stretch",
         theme=None,
         config={"displaylogo": False, "scrollZoom": True},
     )
 
+    if orbit:
+        st.caption(
+            "Altitudes are drawn to scale with the globe."
+            if exaggeration == 1
+            else f"Altitudes are drawn at {exaggeration} times their true height; "
+            "the figures above and the hover text are the real values."
+        )
     if trajectory:
         (st.caption if orbit else st.info)(trajectory["note"])
     if launch["mission_description"]:

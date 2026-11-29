@@ -57,6 +57,13 @@ There is no Makefile, by choice. Use the commands directly.
 
 - `ui/src/globe_ui/figures.py` builds the globe; `app.py` is the Streamlit
   script; `api_client.py` is the only place that calls the API.
+- The globe is a Plotly 3D scene in kilometres from the Earth's centre
+  (`to_xyz`), not a map projection: altitude is real geometry. Exaggeration
+  changes only the drawn height; hover text and tables keep the real values,
+  and the app must say when the scale is not 1x.
+- `data/ne_110m_coastline.geojson` is Natural Earth's file, unchanged. Replace
+  it only with another Natural Earth download; do not edit it.
+- Pads have no text labels because the sphere cuts through 3D text.
 - The series colours (orbit, ascent, pad) were checked for colour-blind
   separation in both themes. Do not swap them for arbitrary colours, and keep
   other pads in neutral grey.
