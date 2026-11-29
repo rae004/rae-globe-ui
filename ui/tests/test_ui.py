@@ -1,3 +1,4 @@
+import math
 from pathlib import Path
 
 import httpx
@@ -6,7 +7,7 @@ import streamlit as st
 from streamlit.testing.v1 import AppTest
 
 from globe_ui import api_client
-from globe_ui.figures import THEMES, globe_figure, unique_pads
+from globe_ui.figures import EARTH_RADIUS_KM, THEMES, globe_figure, to_xyz, unique_pads
 
 APP = str(Path(__file__).parents[1] / "src" / "globe_ui" / "app.py")
 
@@ -67,7 +68,16 @@ NO_TRAJECTORY = {
 
 
 def trace_names(figure):
-    return [trace.name for trace in figure.data]
+    """The named series; the globe itself (sphere, grid, coastlines) is unnamed."""
+    return [trace.name for trace in figure.data if trace.name]
+
+
+def named(figure, name):
+    return next(trace for trace in figure.data if trace.name == name)
+
+
+def radius(trace, index=0):
+    return math.hypot(trace.x[index], trace.y[index], trace.z[index])
 
 
 # --- figures ---------------------------------------------------------------
@@ -83,21 +93,71 @@ def test_globe_with_nothing_selected_shows_only_the_pads():
     figure = globe_figure([make_launch("a", pad_id=1), make_launch("b", pad_id=2)])
 
     assert trace_names(figure) == ["Other launch pads"]
-    assert len(figure.data[0].lat) == 2
-    assert figure.layout.geo.projection.type == "orthographic"
+    assert len(named(figure, "Other launch pads").x) == 2
+    assert figure.data[0].type == "surface"  # the Earth
+    assert figure.layout.scene.aspectmode == "cube"
 
 
-def test_globe_draws_the_selected_launch_and_centres_on_its_pad():
+def test_each_pad_marker_carries_its_own_name():
+    here = make_launch("a", pad_id=1)
+    there = make_launch("b", pad_id=2)
+    there["pad"] |= {"latitude": 40.96, "longitude": 100.29}
+    far = make_launch("c", pad_id=3)
+    far["pad"] |= {"latitude": -5.2, "longitude": -52.8}
+
+    pads = named(globe_figure([here, there, far]), "Other launch pads")
+
+    assert len(pads.x) == len(pads.customdata) == 3
+    for index, launch in enumerate([here, there, far]):
+        pad = launch["pad"]
+        assert pads.customdata[index][0] == pad["name"]
+        assert (pads.x[index], pads.y[index], pads.z[index]) == pytest.approx(
+            to_xyz(pad["latitude"], pad["longitude"], 45.0)
+        )
+
+
+def test_to_xyz_places_points_by_latitude_longitude_and_altitude():
+    assert to_xyz(0, 0) == pytest.approx((EARTH_RADIUS_KM, 0, 0))
+    assert to_xyz(0, 90) == pytest.approx((0, EARTH_RADIUS_KM, 0), abs=1e-6)
+    assert to_xyz(90, 0, 500) == pytest.approx((0, 0, EARTH_RADIUS_KM + 500), abs=1e-6)
+
+
+def test_globe_draws_the_selected_launch_and_looks_at_its_pad():
     launches = [make_launch("a", pad_id=1), make_launch("b", pad_id=2)]
 
     figure = globe_figure(launches, launches[0], make_trajectory(), theme="dark")
 
     assert trace_names(figure) == ["Other launch pads", "Orbit", "Ascent", "Launch pad"]
-    assert len(figure.data[0].lat) == 1  # the selected pad is not also drawn as "other"
-    assert len(figure.data[1].lat) == 3
-    assert figure.data[3].text == ("Pad 1",)
-    assert figure.layout.geo.projection.rotation.lon == -80.6
-    assert figure.data[1].line.color == THEMES["dark"].orbit
+    # The selected pad is not also drawn as "other".
+    assert len(named(figure, "Other launch pads").x) == 1
+    assert len(named(figure, "Orbit").x) == 3
+    assert named(figure, "Launch pad").customdata[0][0] == "Pad 1"
+    assert named(figure, "Orbit").line.color == THEMES["dark"].orbit
+    # The camera is on the pad's side of the Earth.
+    eye = figure.layout.scene.camera.eye
+    pad = to_xyz(28.6, -80.6)
+    assert eye.x * pad[0] + eye.y * pad[1] + eye.z * pad[2] > 0
+
+
+def test_globe_draws_the_orbit_at_its_altitude():
+    launch = make_launch()
+
+    figure = globe_figure([launch], launch, make_trajectory())
+
+    assert radius(named(figure, "Orbit")) == pytest.approx(EARTH_RADIUS_KM + 500)
+    assert radius(named(figure, "Launch pad")) < EARTH_RADIUS_KM + 100
+
+
+def test_exaggeration_lifts_the_orbit_but_not_the_altitude_shown_on_hover():
+    launch = make_launch()
+
+    figure = globe_figure([launch], launch, make_trajectory(), exaggeration=4)
+
+    orbit = named(figure, "Orbit")
+    assert radius(orbit) == pytest.approx(EARTH_RADIUS_KM + 2000)
+    assert orbit.customdata[0][1] == 500
+    # The scene grows to hold the lifted orbit.
+    assert figure.layout.scene.xaxis.range[1] > EARTH_RADIUS_KM + 2000
 
 
 def test_globe_without_a_trajectory_still_marks_the_pad():
@@ -181,7 +241,17 @@ def test_app_shows_the_next_launch_with_its_orbit(run_app):
     ]
     assert app.metric[0].value == "500 km"
     assert any("Assumed orbit" in caption.value for caption in app.caption)
+    assert any("drawn to scale" in caption.value for caption in app.caption)
     assert app.code[0].value == "1 99999U\n2 99999"
+
+
+def test_app_says_when_altitudes_are_exaggerated(run_app):
+    app = run_app([make_launch()], make_trajectory())
+
+    app.sidebar.slider[1].set_value(5).run()
+
+    assert not app.exception
+    assert any("5 times their true height" in caption.value for caption in app.caption)
 
 
 def test_app_opens_on_the_next_launch_whose_orbit_can_be_drawn(run_app):
