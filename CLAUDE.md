@@ -15,7 +15,7 @@ that computes trajectories, and a Streamlit globe.
 
 ```
 uv sync
-uv run pytest
+uv run pytest                        # add --cov for coverage; CI uploads it to Codecov
 uv run ruff check . && uv run ruff format --check .
 docker compose up --build --wait     # whole stack: UI on 8501, API on 8001
 ```

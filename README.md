@@ -1,5 +1,12 @@
 # rae-globe-ui
 
+[![CI](https://github.com/rae004/rae-globe-ui/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/rae004/rae-globe-ui/actions/workflows/ci.yml)
+[![CodeQL](https://github.com/rae004/rae-globe-ui/actions/workflows/codeql.yml/badge.svg?branch=main)](https://github.com/rae004/rae-globe-ui/actions/workflows/codeql.yml)
+[![Coverage](https://codecov.io/gh/rae004/rae-globe-ui/graph/badge.svg)](https://codecov.io/gh/rae004/rae-globe-ui)
+[![Release](https://img.shields.io/github/v/release/rae004/rae-globe-ui)](https://github.com/rae004/rae-globe-ui/releases/latest)
+[![Python](https://img.shields.io/python/required-version-toml?tomlFilePath=https%3A%2F%2Fraw.githubusercontent.com%2Frae004%2Frae-globe-ui%2Fmain%2Fpyproject.toml)](pyproject.toml)
+[![License](https://img.shields.io/github/license/rae004/rae-globe-ui)](LICENSE)
+
 An example of a globe UI in Python: read launch data, show the launch pad on a
 globe and the orbital path the launched vehicle would take.
 
@@ -140,6 +147,7 @@ settings for all three packages.
 ```
 uv sync                   # install db, api, ui and the dev tools into .venv
 uv run pytest             # run all tests
+uv run pytest --cov       # run all tests and report coverage
 uv run ruff check .       # lint
 uv run ruff format .      # format
 ```
