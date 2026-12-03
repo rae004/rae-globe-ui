@@ -49,6 +49,14 @@ updates:
     open-pull-requests-limit: 5
     cooldown:
       default-days: 7
+    # A new Postgres major cannot read the previous major's data directory, so
+    # the bump breaks every existing `pgdata` volume, and CI cannot see it
+    # because it does not start the stack. Postgres 18 also moved the data
+    # directory inside the image. Move majors by hand, not through Dependabot.
+    ignore:
+      - dependency-name: postgres
+        update-types:
+          - version-update:semver-major
     commit-message:
       prefix: "fix"
       include: "scope"
