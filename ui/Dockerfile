@@ -1,7 +1,7 @@
 # The Streamlit app. Build from the repo root, because the uv workspace and its
 # lockfile live there:
 #   docker build -f ui/Dockerfile .
-FROM python:3.12-slim
+FROM python:3.15-slim
 
 COPY --from=ghcr.io/astral-sh/uv:0.11.19 /uv /bin/uv
 
