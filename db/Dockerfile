@@ -1,7 +1,7 @@
 # Runs the globe-db command (migrations and launch data). Build from the repo
 # root, because the uv workspace and its lockfile live there:
 #   docker build -f db/Dockerfile .
-FROM python:3.12-slim
+FROM python:3.15-slim
 
 COPY --from=ghcr.io/astral-sh/uv:0.11.19 /uv /bin/uv
 
