@@ -33,6 +33,16 @@ updates:
     open-pull-requests-limit: 5
     cooldown:
       default-days: 7
+    # The Python version is one decision held in four places: these three
+    # Dockerfiles, `.python-version` (copied into each image before
+    # `uv sync --locked`), `requires-python`, and CI. A bump to the image alone
+    # leaves the rest on the old version, and CI cannot see it because it does
+    # not build the images. Move Python versions by hand, all four together.
+    ignore:
+      - dependency-name: python
+        update-types:
+          - version-update:semver-minor
+          - version-update:semver-major
     commit-message:
       prefix: "fix"
       include: "scope"
